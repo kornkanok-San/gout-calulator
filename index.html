@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เครื่องคำนวณโดสยา Allopurinol & Colchicine</title>
+    <!-- เรียกใช้งาน Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // ปรับแต่งเฉดสีชานมไข่มุกแบบ Custom ให้เรียกใช้ง่ายๆ
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        milktea: {
+                            light: '#F5EBE6',  // สีฟองนม/ครีมนุ่มๆ
+                            base: '#D4B296',   // สีชานมเข้มข้น
+                            dark: '#A37A5C',   // สีน้ำตาลชา/น้ำตาลทรายแดง
+                            boba: '#4A3525'    // สีเม็ดไข่มุก
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<!-- พื้นหลังสีครีมชานมอ่อนๆ -->
+<body class="bg-milktea-light min-h-screen py-10 px-4">
+
+<div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-xl border border-orange-100 overflow-hidden relative">
+    
+    <!-- ส่วนหัวเว็บ: สีชานมไข่มุก + ตกแต่งด้วยน้องกันหมี -->
+    <div class="bg-milktea-base p-6 text-milktea-boba text-center relative">
+        <!-- รูปน้องกันหมีดุ๊กดิ๊กด้านซ้าย -->
+        <span class="absolute left-6 top-5 text-4xl select-none">🐻</span>
+        <!-- รูปน้องกันหมีแก้วชานมด้านขวา -->
+        <span class="absolute right-6 top-5 text-4xl select-none">🧋</span>
+        
+        <h2 class="text-2xl font-bold">Gout Medication Dosing</h2>
+        <p class="text-milktea-boba/80 text-sm mt-1 font-medium">คำนวณโดสยา Allopurinol และ Colchicine ตามค่า CrCl & อายุ</p>
+    </div>
+    
+    <!-- ส่วนของฟอร์มกรอกข้อมูล -->
+    <div class="p-6 space-y-4">
+        
+        <!-- แถบต้อนรับน้องหมีสุดน่ารัก -->
+        <div class="bg-[#FDF9F6] border border-milktea-base/30 rounded-xl p-3 flex items-center space-x-3">
+            <span class="text-3xl">🧸</span>
+            <p class="text-xs text-milktea-dark font-medium">
+                "สวัสดีโฮ่ง! กรอกข้อมูลผู้ป่วยด้านล่างนี้ เพื่อให้หมีช่วยคำนวณขนาดการปรับใช้นะครับ"
+            </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-milktea-boba mb-1">เพศ</label>
+                <select id="gender" class="w-full p-2.5 border border-milktea-base/40 rounded-lg focus:ring-2 focus:ring-milktea-base focus:outline-none bg-white text-milktea-boba">
+                    <option value="male">ชาย</option>
+                    <option value="female">หญิง</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-milktea-boba mb-1">อายุ (ปี)</label>
+                <input type="number" id="age" placeholder="เช่น 72" class="w-full p-2.5 border border-milktea-base/40 rounded-lg focus:ring-2 focus:ring-milktea-base focus:outline-none text-milktea-boba">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-milktea-boba mb-1">น้ำหนัก (kg)</label>
+                <input type="number" id="weight" placeholder="เช่น 65" class="w-full p-2.5 border border-milktea-base/40 rounded-lg focus:ring-2 focus:ring-milktea-base focus:outline-none text-milktea-boba">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-milktea-boba mb-1">Serum Creatinine (mg/dL)</label>
+                <input type="number" id="scr" step="0.01" placeholder="เช่น 1.2" class="w-full p-2.5 border border-milktea-base/40 rounded-lg focus:ring-2 focus:ring-milktea-base focus:outline-none text-milktea-boba">
+            </div>
+        </div>
+        
+        <!-- ปุ่มกดสีเม็ดไข่มุกสุดเข้มข้น -->
+        <button onclick="calculateDose()" class="w-full bg-milktea-boba hover:bg-milktea-dark text-white font-bold p-3 rounded-lg transition duration-200 shadow-md shadow-amber-900/20 mt-2">
+            🐾 คำนวณขนาดการใช้ยา 🐾
+        </button>
+
+        <!-- ส่วนแสดงผลลัพธ์ (เริ่มต้นจะถูกซ่อนไว้) -->
+        <div id="result" class="hidden space-y-6 pt-4 border-t border-milktea-light">
+            
+            <!-- ผลการคำนวณ CrCl -->
+            <div class="bg-[#FAF3EE] border-l-4 border-milktea-base p-4 rounded-r-lg">
+                <span class="text-milktea-dark font-medium">Creatinine Clearance (CrCl):</span>
+                <span id="crcl-val" class="text-2xl font-bold text-milktea-boba ml-2">0</span> <span class="text-sm text-milktea-boba font-semibold">mL/min</span>
+                <span id="age-alert" class="block text-xs text-red-700 font-medium mt-1 hidden">⚠️ ผู้ป่วยอายุมากกว่า 70 ปี ระบบจะปรับลดโดส Colchicine Prophylaxis ลง 50% ให้โดยอัตโนมัติ</span>
+            </div>
+            
+            <!-- 1. ส่วนของยา Allopurinol -->
+            <div class="bg-[#FDFBF9] border border-milktea-base/30 rounded-xl p-5 space-y-2">
+                <div class="flex items-center justify-between border-b border-milktea-base/20 pb-2">
+                    <h3 class="font-bold text-lg text-milktea-boba">1. ยา Allopurinol</h3>
+                    <span class="bg-amber-100 text-amber-800 text-xs px-2.5 py-0.5 rounded-full font-medium">Maintenance</span>
+                </div>
+                <div class="text-milktea-boba space-y-1.5 text-sm">
+                    <p><strong>ขนาดยาเริ่มต้น:</strong> <span id="allo-start" class="text-milktea-dark font-bold"></span></p>
+                    <p><strong>การปรับเพิ่มยา:</strong> <span id="allo-titrate"></span></p>
+                    <p><strong>ขนาดยาสูงสุด (Max dose):</strong> <span id="allo-max">800 - 900 mg/day</span></p>
+                </div>
+            </div>
+            
+            <!-- 2. ส่วนของยา Colchicine (Gout Flare) -->
+            <div class="bg-[#FDFBF9] border border-milktea-base/30 rounded-xl p-5 space-y-2">
+                <div class="flex items-center justify-between border-b border-milktea-base/20 pb-2">
+                    <h3 class="font-bold text-lg text-milktea-boba">2. ยา Colchicine (เมื่อมีอาการข้ออักเสบกำเริบ)</h3>
+                    <span class="bg-red-100 text-red-800 text-xs px-2.5 py-0.5 rounded-full font-medium">Gout Flare</span>
+                </div>
+                <div class="text-milktea-boba text-sm leading-relaxed">
+                    <p class="font-semibold text-red-700">ขนาดยาที่แนะนำ:</p>
+                    <p>1.2 mg po stat then 0.6 mg next 1 hr หรือ 1.2 mg po stat then 0.6 mg next 1, 12 hr ในวันแรก จากนั้น 0.6 mg po q 8-12 hr จนกว่าจะหาย <span class="underline font-bold text-red-700">5-7 วันเท่านั้น</span></p>
+                </div>
+                <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 italic">
+                    อ้างอิงเนื้อหาจาก แนวทางเวชปฏิบัติสำหรับการรักษาเกาต์และกรดยูริกในเลือดสูงโดยสมาคมรูมาติซัมแห่งประเทศไทย พ.ศ.2569
+                </p>
+            </div>
+
+            <!-- 3. ส่วนของยา Colchicine (Gout Prophylaxis) -->
+            <div id="col-prophy-box" class="bg-[#FDFBF9] border border-milktea-base/30 rounded-xl p-5 space-y-2">
+                <div class="flex items-center justify-between border-b border-milktea-base/20 pb-2">
+                    <h3 class="font-bold text-lg text-milktea-boba">3. ยา Colchicine (สำหรับป้องกันข้ออักเสบระยะยาว)</h3>
+                    <span class="bg-orange-100 text-orange-800 text-xs px-2.5 py-0.5 rounded-full font-medium">Prophylaxis</span>
+                </div>
+                <div class="text-milktea-boba space-y-1.5 text-sm">
+                    <p><strong>ขนาดยาที่แนะนำตามไต:</strong> <span id="col-prophy-dose" class="font-bold text-milktea-dark"></span></p>
+                </div>
+                <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 italic">
+                    อ้างอิงเนื้อหาจาก แนวทางเวชปฏิบัติสำหรับการรักษาเกาต์ พ.ศ.2555
+                </p>
+            </div>
+
+        </div>
+        
+        <!-- ส่วนล่างสุดของเว็บไซต์: อ้างอิงรวม + เครดิตผู้จัดทำ -->
+        <div class="text-center text-[11px] text-milktea-dark mt-6 pt-4 border-t border-milktea-base/20 space-y-2 leading-relaxed">
+            <p class="font-medium">อ้างอิงเนื้อหาจาก แนวทางเวชปฏิบัติสำหรับการรักษาเกาต์และกรดยูริกในเลือดสูงโดยสมาคมรูมาติซัมแห่งประเทศไทย พ.ศ.2569</p>
+            <p class="text-slate-400 text-[10px]">*คำเตือน: โปรแกรมนี้เป็นเครื่องมือช่วยคำนวณเบื้องต้นเท่านั้น การสั่งใช้ยาจริงต้องอยู่ภายใต้ดุลยพินิจของแพทย์หรือเภสัชกร*</p>
+            
+            <!-- เพิ่มชื่อผู้จัดทำ พญ.กรกนก แสนคำ -->
+            <div class="pt-2 text-xs font-bold text-milktea-boba flex items-center justify-center space-x-1">
+                <span>✨</span>
+                <span>จัดทำโดย พญ.กรกนก แสนคำ</span>
+                <span>✨</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function calculateDose() {
+    const gender = document.getElementById('gender').value;
+    const age = parseFloat(document.getElementById('age').value);
+    const weight = parseFloat(document.getElementById('weight').value);
+    const scr = parseFloat(document.getElementById('scr').value);
+
+    if (!age || !weight || !scr) {
+        alert("กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้องนะโฮ่ง!");
+        return;
+    }
+
+    // 1. คำนวณค่า CrCl
+    let crcl = ((140 - age) * weight) / (72 * scr);
+    if (gender === 'female') {
+        crcl = crcl * 0.85;
+    }
+    crcl = Math.round(crcl * 100) / 100;
+
+    document.getElementById('crcl-val').innerText = crcl;
+    document.getElementById('result').classList.remove('hidden');
+
+    // ตรวจสอบอายุ
+    if (age > 70) {
+        document.getElementById('age-alert').classList.remove('hidden');
+    } else {
+        document.getElementById('age-alert').classList.add('hidden');
+    }
+
+    // ยา ALLOPURINOL
+    let alloStartText = "";
+    let alloTitrateText = "";
+
+    if (crcl < 30) {
+        let calculatedStart = Math.round((1.5 * crcl) * 100) / 100;
+        alloStartText = `1.5 mg/mL ของ eGFR/CrCl (คำนวณได้ประมาณ ${calculatedStart} mg/day)`;
+        alloTitrateText = "เพิ่มยาได้ครั้งละ 50 mg/day";
+    } else if (crcl < 60) {
+        alloStartText = "50 mg/day";
+        alloTitrateText = "เพิ่มยาได้ครั้งละ 50 mg/day";
+    } else {
+        alloStartText = "100 mg/day";
+        alloTitrateText = "เพิ่มยาได้ครั้งละ 100 mg/day";
+    }
+
+    document.getElementById('allo-start').innerText = alloStartText;
+    document.getElementById('allo-titrate').innerText = alloTitrateText;
+
+    // ยา COLCHICINE (Prophylaxis)
+    let colProphyText = "";
+    let isAgeOver70 = (age > 70);
+    let colProphyBox = document.getElementById('col-prophy-box');
+    colProphyBox.className = "bg-[#FDFBF9] border border-milktea-base/30 rounded-xl p-5 space-y-2"; 
+
+    if (crcl >= 50) {
+        colProphyText = isAgeOver70 ? "0.6 mg po OD (ลดลง 50% จาก 0.6 mg po BID)" : "0.6 mg po BID";
+    } else if (crcl >= 35 && crcl <= 49) {
+        colProphyText = isAgeOver70 ? "0.3 mg po OD หรือ 0.6 mg วันเว้นวัน (ลดลง 50% จาก 0.6 mg po OD)" : "0.6 mg po OD";
+    } else if (crcl >= 10 && crcl <= 34) {
+        colProphyText = isAgeOver70 ? "0.6 mg ทุกๆ 4 - 6 วัน (ลดลง 50% จาก 0.6 mg q 2-3 days)" : "0.6 mg po q 2-3 days";
+    } else { 
+        colProphyText = "ไม่แนะนำให้ใช้ยา colchicine (Contraindicated)";
+        colProphyBox.className = "bg-red-50 border border-red-200 rounded-xl p-5 space-y-2 text-red-900"; 
+    }
+
+    document.getElementById('col-prophy-dose').innerText = colProphyText;
+}
+</script>
+
+</body>
+</html>
